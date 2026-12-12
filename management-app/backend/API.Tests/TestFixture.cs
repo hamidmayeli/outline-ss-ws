@@ -171,6 +171,12 @@ public class TestFixture : WebApplicationFactory<Program>
         return File.WriteAllTextAsync(filePath, json);
     }
 
+    public Task SetDataFile(string fileName, string content) =>
+        File.WriteAllTextAsync(Path.Combine(_dataDirectory, fileName), content);
+
+    public Task<string> GetDataFile(string fileName) =>
+        File.ReadAllTextAsync(Path.Combine(_dataDirectory, fileName));
+
     public Task SetRefreshTokens(params IEnumerable<RefreshToken> refreshTokens)
     {
         var filePath = Path.Combine(_dataDirectory, "refresh-tokens.json");

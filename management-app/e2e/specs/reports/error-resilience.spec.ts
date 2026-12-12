@@ -99,7 +99,7 @@ test.describe('Reports - Error & resilience', () => {
       expect(crashResponse.ok()).toBeTruthy();
 
       await page.goto('/clients');
-      await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /active clients? on/ })).toBeVisible();
       await expect(page.getByRole('article', { name: 'E2E Client Alpha' })).toBeVisible();
       await expect(page.getByText('↑ 0 B').first()).toBeVisible();
       await expect(page.getByText('↓ 0 B').first()).toBeVisible();

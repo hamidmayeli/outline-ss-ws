@@ -4,12 +4,17 @@
   max-height: 92dvh;
   margin: auto;
   padding: 0;
-  overflow: auto;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--panel);
   color: var(--ink);
   box-shadow: var(--shadow);
+}
+
+/* The body scrolls, not the dialog, so dragging the scrollbar is not a click on the backdrop. */
+.dialog[open] {
+  display: flex;
 }
 
 .dialog::backdrop {
@@ -18,9 +23,16 @@
 
 .dialog-body {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: 1.25rem;
+  min-width: 0;
   padding: 1.75rem;
+  overflow: auto;
+}
+
+.dialog-body > * {
+  flex-shrink: 0;
 }
 
 .dialog-header {

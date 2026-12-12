@@ -21,6 +21,7 @@ export const ClientConfigModal: React.FC<ClientConfigModalProps> = ({ client, on
   const configUrl = `ssconf://${window.location.host}/api/v1/config/${client.id}#${hostPrefix}-${client.name}`;
 
   const handleCopy = async () => {
+    setCopyError('');
     try {
       await navigator.clipboard.writeText(configUrl);
       setCopied(true);
@@ -31,6 +32,7 @@ export const ClientConfigModal: React.FC<ClientConfigModalProps> = ({ client, on
   };
 
   const handleCopyQR = async () => {
+    setCopyError('');
     try {
       const svg = qrRef.current?.querySelector('svg');
       if (!svg) return;

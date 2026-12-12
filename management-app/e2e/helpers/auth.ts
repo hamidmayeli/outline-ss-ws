@@ -9,7 +9,7 @@ export async function login(page: Page, username = DEFAULT_USERNAME, password = 
   await page.getByLabel('Password').fill(password);
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL(/\/clients$/);
-  await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /active clients? on/ })).toBeVisible();
 }
 
 export async function ensureClientExists(page: Page, clientName = 'E2E Client Alpha') {

@@ -1,13 +1,13 @@
 services:
   fake-metrics:
-    image: node:22-alpine
+    image: node:26-alpine
     container_name: outline-e2e-fake-metrics
     working_dir: /e2e
     command:
       - sh
       - -c
       - >-
-        npm --silent i -g rest_api_faker@0.0.5 &&
+        npm --silent i -g rest_api_faker@0.0.7 &&
         rest_api_faker --watch /e2e/mock/metrics/db.cjs
         --routes /e2e/mock/metrics/routes.json
         --middlewares /e2e/mock/metrics/middleware.cjs

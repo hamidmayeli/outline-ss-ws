@@ -1,7 +1,7 @@
 const API_BASE_URL = import.meta.env.VITE_API_HOST || '/api';
 
-// Store the auth token internally
-let authToken: string | null = null;
+// Read at load, so requests sent before the first effect runs already carry the token.
+let authToken: string | null = localStorage.getItem('token');
 let onUnauthorized: (() => void) | null = null;
 let refreshPromise: Promise<boolean> | null = null;
 
@@ -25,7 +25,8 @@ function getErrorMessage(errorText: string, fallback: string): string {
   }
 
   try {
-    const parsed = JSON.parse(trimmed) as { message?: string; error?: string; title?: string };
+    const parsed = JSON.parse(trimmed) as string | { message?: string; error?: string; title?: string };
+    if (typeof parsed === 'string') return parsed || fallback;
     return parsed.message || parsed.error || parsed.title || trimmed;
   } catch {
     return trimmed;
@@ -99,10 +100,8 @@ export interface HourlyUsageResponse {
 }
 
 export interface Client {
-  id: number;
+  id: string;
   name: string;
-  secret: string;
-  cipher: string;
   limit?: number | null;
   expiresOn?: string | null;
   isActive: boolean;
@@ -168,7 +167,7 @@ async function fetchWithAuth(url: string, options: RequestInit = {}, hasRetried 
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new ApiError(response.status, getErrorMessage(errorText, response.statusText));
+    throw new ApiError(response.status, getErrorMessage(errorText, response.statusText || `The server returned error ${response.status}`));
   }
 
   if (response.status === 204) {
@@ -186,6 +185,11 @@ export const api = {
     });
   },
 
+  /** Revokes the refresh token and clears its cookie. */
+  async logout(): Promise<void> {
+    return fetchWithAuth(`${API_BASE_URL}/v1/auth/login`, { method: 'DELETE' });
+  },
+
   async getClients(): Promise<Client[]> {
     return fetchWithAuth(`${API_BASE_URL}/v1/clients`);
   },
@@ -197,14 +201,14 @@ export const api = {
     });
   },
 
-  async updateClient(id: number, request: UpdateClientRequest): Promise<Client> {
+  async updateClient(id: string, request: UpdateClientRequest): Promise<Client> {
     return fetchWithAuth(`${API_BASE_URL}/v1/clients/${id}`, {
       method: 'PUT',
       body: JSON.stringify(request),
     });
   },
 
-  async deleteClient(id: number): Promise<void> {
+  async deleteClient(id: string): Promise<void> {
     return fetchWithAuth(`${API_BASE_URL}/v1/clients/${id}`, {
       method: 'DELETE',
     });

@@ -95,8 +95,10 @@ public class ClientLimitMonitorServiceTests
         await outlineSyncService.DidNotReceive().SyncClientsToOutlineAsync(Arg.Any<IEnumerable<Client>>());
     }
 
-    [Fact]
-    public async Task When_UsageExceedsLimit_DeactivatesAndSyncs()
+    [Theory]
+    [InlineData(100)]
+    [InlineData(101)]
+    public async Task When_UsageReachesLimit_DeactivatesAndSyncs(long usedBytes)
     {
         var clientRepository = Substitute.For<IClientRepository>();
         var metricsService = Substitute.For<IMetricsService>();
@@ -114,7 +116,7 @@ public class ClientLimitMonitorServiceTests
 
         clientRepository.GetAllAsync().Returns([client], [client]);
         metricsService.GetClientUsageLast30DaysAsync(client.Id)
-            .Returns(new ClientUsageResponse { TotalBytesTransferred = 101 });
+            .Returns(new ClientUsageResponse { TotalBytesTransferred = usedBytes });
 
         var service = CreateService(clientRepository, metricsService, outlineSyncService);
 

@@ -1,10 +1,10 @@
 # Backend Dev Container
 
-This dev container provides a complete C# .NET 9 development environment for the Outline Config Server backend.
+This dev container provides a complete C# .NET 11 development environment for the Outline Config Server backend.
 
 ## Features
 
-- .NET 9 SDK (using official Microsoft dev container image)
+- .NET 11 SDK (using official Microsoft dev container image)
 - Pre-configured with development HTTPS certificates
 - Essential VS Code extensions for C# development
 - Git and GitHub CLI pre-installed

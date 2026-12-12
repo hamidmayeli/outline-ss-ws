@@ -34,12 +34,25 @@ public class ClientLimitMonitorService : BackgroundService
             _logger.LogInformation("Client limit monitor started. Interval: {IntervalMinutes} minutes", _interval.TotalMinutes);
         }
 
-        await CheckLimitsAsync(stoppingToken);
+        await TryCheckLimitsAsync(stoppingToken);
 
         using var timer = new PeriodicTimer(_interval);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
+            await TryCheckLimitsAsync(stoppingToken);
+        }
+    }
+
+    // An exception that escapes ExecuteAsync would stop the whole app.
+    private async Task TryCheckLimitsAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
             await CheckLimitsAsync(stoppingToken);
+        }
+        catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+        {
+            _logger.LogError(ex, "Client limit check failed. It will run again in {IntervalMinutes} minutes", _interval.TotalMinutes);
         }
     }
 
@@ -61,7 +74,7 @@ public class ClientLimitMonitorService : BackgroundService
             }
 
             var usage = await _metricsService.GetClientUsageLast30DaysAsync(client.Id);
-            bool isNotOverLimit() => usage.TotalBytesTransferred <= client.Limit.Value;
+            bool isNotOverLimit() => usage.TotalBytesTransferred < client.Limit.Value;
             var shouldBeActive =
                 (client.Limit is null || isNotOverLimit()) &&
                 (client.ExpiresOn is null || client.ExpiresOn > DateTime.UtcNow);

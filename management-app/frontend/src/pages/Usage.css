@@ -200,8 +200,8 @@
   }
 
   /* Sits just above the floating menu, within thumb reach. */
-  .usage-bar,
-  .usage-options:popover-open {
+  /* :is() keeps the bar working in browsers that do not know :popover-open. */
+  :is(.usage-bar, .usage-options:popover-open) {
     position: fixed;
     right: 0;
     left: 0;

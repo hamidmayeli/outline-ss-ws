@@ -47,18 +47,21 @@ export const Clients: React.FC = () => {
   const [sharedClient, setSharedClient] = useState<Client | null>(null);
   const confirm = useConfirm();
 
-  const loadClients = useCallback(async () => {
-    try {
-      const data = await api.getClients();
-      setClients(data);
-      setLoadedAt(Date.now());
-      setError('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Clients could not be loaded');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadClients = useCallback(
+    () =>
+      api
+        .getClients()
+        .then((data) => {
+          setClients(data);
+          setLoadedAt(Date.now());
+          setError('');
+        })
+        .catch((err: unknown) => {
+          setError(err instanceof Error ? err.message : 'Clients could not be loaded');
+        })
+        .finally(() => setLoading(false)),
+    []
+  );
 
   useEffect(() => {
     loadClients();

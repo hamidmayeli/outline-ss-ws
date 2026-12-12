@@ -17,7 +17,7 @@ test.describe('Clients', () => {
     await login(page);
     const seededClients = await readSeededClients();
 
-    await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /active clients? on/ })).toBeVisible();
     await expect(page.getByText('used in the last 30 days')).toBeVisible();
 
     for (const client of seededClients) {

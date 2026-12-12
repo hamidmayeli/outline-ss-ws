@@ -12,6 +12,9 @@ public class RefreshTokenRepository : RepositoryBase<RefreshToken>, IRefreshToke
 
     protected override JsonTypeInfo<List<RefreshToken>> JsonTypeInfo => AppJsonSerializerContext.Default.ListRefreshToken;
 
+    // Losing these only makes people log in again.
+    protected override bool DiscardDamagedData => true;
+
     public RefreshTokenRepository(IConfiguration configuration, ILogger<RefreshTokenRepository> logger)
         : base(logger)
     {

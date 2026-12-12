@@ -26,7 +26,7 @@ export const getClientStatus = (client: Client, now: number): ClientStatus => {
   if (client.expiresOn && new Date(client.expiresOn).getTime() <= now) {
     return { label: 'Expired', tone: 'off', percent };
   }
-  if (client.limit != null && used > client.limit) {
+  if (client.limit != null && used >= client.limit) {
     return { label: 'Limit reached', tone: 'warn', percent };
   }
   return { label: 'Inactive', tone: 'off', percent };

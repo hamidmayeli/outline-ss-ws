@@ -13,7 +13,7 @@ test.describe('Authentication', () => {
     await page.getByRole('button', { name: 'Sign in' }).click();
 
     await expect(page).toHaveURL(/\/clients$/);
-    await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /active clients? on/ })).toBeVisible();
 
     await expect.poll(async () => (await readSeededUsers()).length).toBe(1);
     const users = await readSeededUsers();
