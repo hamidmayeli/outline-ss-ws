@@ -3,6 +3,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useConfirmDialog } from '../contexts/ConfirmContext';
+import { api } from '../services/api';
 import { hostPrefix } from '../utils/host';
 import { ConfirmModal } from './ConfirmModal';
 import { Icon } from './Icon';
@@ -26,6 +27,8 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const themeLabel = theme === 'light' ? 'Dark mode' : 'Light mode';
 
   const handleLogout = () => {
+    // Log out here even when the server cannot be reached.
+    api.logout().catch(() => {});
     logout();
     navigate('/login');
   };

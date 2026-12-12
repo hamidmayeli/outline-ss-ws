@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
-import { api } from '../services/api';
+import { api, ApiError } from '../services/api';
 import type { Client, CreateClientRequest, UpdateClientRequest } from '../services/api';
 import { formatBytes, parseBytes } from '../utils/formatBytes';
 import { Dialog } from './Dialog';
@@ -56,15 +56,21 @@ export const ClientModal: React.FC<ClientModalProps> = ({ client, onClose }) => 
         await api.createClient(request);
       }
       onClose(true);
-    } catch {
-      setError('The client could not be saved. Check your connection and try again.');
+    } catch (err) {
+      if (err instanceof ApiError && err.status < 500) {
+        setError(`The client could not be saved: ${err.message || `error ${err.status}`}`);
+      } else if (err instanceof ApiError) {
+        setError('The client could not be saved because of a server error. Try again in a moment.');
+      } else {
+        setError('The client could not be saved. Check your connection and try again.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <Dialog title={isEdit ? 'Edit client' : 'Add client'} onClose={() => onClose(false)}>
+    <Dialog title={isEdit ? 'Edit client' : 'Add client'} onClose={() => onClose(false)} busy={loading}>
       <form onSubmit={handleSubmit} className="form">
         {error && <p className="banner" role="alert">{error}</p>}
 
@@ -129,10 +135,6 @@ export const ClientModal: React.FC<ClientModalProps> = ({ client, onClose }) => 
             <dl>
               <dt>ID</dt>
               <dd><code>{client.id}</code></dd>
-              <dt>Secret</dt>
-              <dd><code>{client.secret}</code></dd>
-              <dt>Cipher</dt>
-              <dd><code>{client.cipher}</code></dd>
             </dl>
           </details>
         )}

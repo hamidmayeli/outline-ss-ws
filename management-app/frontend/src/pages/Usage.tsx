@@ -30,6 +30,7 @@ import {
   getClientShares,
   HOUR_MS,
   LOOKBACK_HOURS,
+  maxOf,
   RANGES,
 } from '../utils/usage';
 import type { Grouping, RangeValue } from '../utils/usage';
@@ -87,23 +88,30 @@ export const Usage: React.FC = () => {
   const isPhone = useMediaQuery('(max-width: 760px)');
 
   // One 30-day request covers every range, so switching range needs no reload.
-  const loadUsage = useCallback(async () => {
-    setLoading(true);
-    try {
-      const data = await api.getHourlyUsage(LOOKBACK_HOURS);
-      setUsage(data);
-      setNow(Date.now());
-      setError('');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Usage could not be loaded');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const loadUsage = useCallback(
+    () =>
+      api
+        .getHourlyUsage(LOOKBACK_HOURS)
+        .then((data) => {
+          setUsage(data);
+          setNow(Date.now());
+          setError('');
+        })
+        .catch((err: unknown) => {
+          setError(err instanceof Error ? err.message : 'Usage could not be loaded');
+        })
+        .finally(() => setLoading(false)),
+    []
+  );
 
   useEffect(() => {
     loadUsage();
   }, [loadUsage]);
+
+  const handleRefresh = () => {
+    setLoading(true);
+    loadUsage();
+  };
 
   const hours = RANGES.find(({ value }) => value === range)!.hours;
   const isHourly = grouping === 'hourly';
@@ -172,7 +180,7 @@ export const Usage: React.FC = () => {
     ) : (
       <div className="state">
         <p className="banner" role="alert">{error}</p>
-        <button type="button" className="btn" onClick={loadUsage}>
+        <button type="button" className="btn" onClick={handleRefresh}>
           Try again
         </button>
       </div>
@@ -207,7 +215,7 @@ export const Usage: React.FC = () => {
     });
 
   const grid = <CartesianGrid vertical={false} stroke="var(--line)" />;
-  const totalAxis = yAxis(Math.max(...chartData.map(({ all }) => Number(all))));
+  const totalAxis = yAxis(maxOf(chartData.map(({ all }) => Number(all))));
 
   const groupingLabel = isHourly ? 'Hourly' : 'Daily';
   const groupingControl = (
@@ -234,7 +242,7 @@ export const Usage: React.FC = () => {
     <button
       type="button"
       className="btn-icon"
-      onClick={loadUsage}
+      onClick={handleRefresh}
       disabled={loading}
       aria-label="Refresh"
       title="Refresh"
@@ -419,7 +427,7 @@ export const Usage: React.FC = () => {
                   <LineChart data={chartData} margin={MARGIN}>
                     {grid}
                     <XAxis {...timeAxis} />
-                    <YAxis {...yAxis(Math.max(...visible.flatMap(({ values }) => values)))} />
+                    <YAxis {...yAxis(maxOf(visible.flatMap(({ values }) => values)))} />
                     <Tooltip content={<ChartTooltip sorted />} cursor={LINE_CURSOR} isAnimationActive={false} />
                     {visible.map((client) => (
                       <Line

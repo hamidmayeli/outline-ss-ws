@@ -143,6 +143,9 @@ export const compareWeeks = (
   return { weeks, days, total };
 };
 
+/** Largest value, or 0 when empty. A spread into Math.max overflows the stack on long lists. */
+export const maxOf = (values: number[]): number => values.reduce((max, value) => Math.max(max, value), 0);
+
 /** Axis ticks on round binary sizes (200 MB, 1 GB), from zero to just above the largest value. */
 export const byteTicks = (max: number): number[] => {
   if (max <= 0) return [0, 1024 ** 2];

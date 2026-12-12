@@ -156,3 +156,24 @@
     background: var(--soft);
   }
 }
+
+/* Without popovers the More menu cannot open, so show its buttons in the header. */
+@supports not selector(:popover-open) {
+  @media (max-width: 760px) {
+    .header {
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      flex-basis: 100%;
+    }
+
+    .header-actions {
+      display: flex;
+    }
+
+    .nav-more {
+      display: none;
+    }
+  }
+}
