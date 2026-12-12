@@ -3,33 +3,58 @@ import { api } from '../services/api';
 import type { Client } from '../services/api';
 import { ClientModal } from '../components/ClientModal';
 import { ClientConfigModal } from '../components/ClientConfigModal';
+import { Icon } from '../components/Icon';
+import { Segmented } from '../components/Segmented';
 import { useConfirm } from '../contexts/ConfirmContext';
+import { getClientStatus, getTotalUsage } from '../utils/clientStatus';
 import { formatBytes } from '../utils/formatBytes';
+import { formatDate } from '../utils/formatDate';
+import { hostPrefix } from '../utils/host';
 import './Clients.css';
 
-type SortColumn = 'name' | 'usage';
-type SortDirection = 'asc' | 'desc';
+const FILTERS = [
+  { value: 'all', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'near', label: 'Near limit' },
+  { value: 'inactive', label: 'Inactive' },
+] as const;
+
+type Filter = (typeof FILTERS)[number]['value'];
+type Sort = 'name' | 'name-desc' | 'usage-desc' | 'usage';
+
+const SORTERS: Record<Sort, (a: Client, b: Client) => number> = {
+  name: (a, b) => a.name.localeCompare(b.name),
+  'name-desc': (a, b) => b.name.localeCompare(a.name),
+  'usage-desc': (a, b) => getTotalUsage(b) - getTotalUsage(a),
+  usage: (a, b) => getTotalUsage(a) - getTotalUsage(b),
+};
+
+const sumUsage = (clients: Client[], key: 'bytesUploaded' | 'bytesDownloaded') =>
+  clients.reduce((sum, client) => sum + (client.usageLast30Days?.[key] ?? 0), 0);
 
 export const Clients: React.FC = () => {
-  const [clients, setClients] = useState<Client[]>([]);
+  // Null until the first successful load, so a failure is never shown as an empty list.
+  const [clients, setClients] = useState<Client[] | null>(null);
+  const [loadedAt, setLoadedAt] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<Filter>('all');
+  const [sort, setSort] = useState<Sort>('name');
   const [showModal, setShowModal] = useState(false);
-  const [showConfigModal, setShowConfigModal] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
-  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [sortColumn, setSortColumn] = useState<SortColumn | null>(`name`);
-  const [sortDirection, setSortDirection] = useState<SortDirection>('asc');
+  const [sharedClient, setSharedClient] = useState<Client | null>(null);
   const confirm = useConfirm();
 
   const loadClients = useCallback(async () => {
     try {
-      setError('');
       const data = await api.getClients();
       setClients(data);
+      setLoadedAt(Date.now());
+      setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load clients');
+      setError(err instanceof Error ? err.message : 'Clients could not be loaded');
     } finally {
       setLoading(false);
     }
@@ -39,43 +64,15 @@ export const Clients: React.FC = () => {
     loadClients();
   }, [loadClients]);
 
-  const handleCreate = () => {
-    setEditingClient(null);
-    setShowModal(true);
-  };
-
   const handleRefresh = async () => {
     setRefreshing(true);
     await loadClients();
     setRefreshing(false);
   };
 
-  const handleEdit = (client: Client) => {
+  const openForm = (client: Client | null) => {
     setEditingClient(client);
     setShowModal(true);
-  };
-
-  const handleDelete = async (client: Client) => {
-    const approved = await confirm({
-      title: 'Delete client',
-      message: `Are you sure you want to delete ${client.name}? This action cannot be undone.`,
-      confirmLabel: 'Delete',
-      cancelLabel: 'Cancel',
-    });
-
-    if (!approved) return;
-
-    try {
-      await api.deleteClient(client.id);
-      await loadClients();
-    } catch (err) {
-      alert(err instanceof Error ? err.message : 'Failed to delete client');
-    }
-  };
-
-  const handleShowConfig = (client: Client) => {
-    setSelectedClient(client);
-    setShowConfigModal(true);
   };
 
   const handleModalClose = async (saved: boolean) => {
@@ -86,191 +83,214 @@ export const Clients: React.FC = () => {
     }
   };
 
-  const handleSort = (column: SortColumn) => {
-    if (sortColumn === column) {
-      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortColumn(column);
-      setSortDirection('asc');
+  const handleDelete = async (client: Client) => {
+    const approved = await confirm({
+      title: `Delete ${client.name}?`,
+      message: 'They will lose access, and the link and QR code will stop working. You can’t undo this.',
+      confirmLabel: 'Delete client',
+      cancelLabel: 'Keep client',
+    });
+
+    if (!approved) return;
+
+    try {
+      await api.deleteClient(client.id);
+      await loadClients();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `${client.name} could not be deleted`);
     }
-  };
-
-  const getTotalUsage = (client: Client): number => {
-    if (!client.usageLast30Days) return 0;
-    return client.usageLast30Days.bytesUploaded + client.usageLast30Days.bytesDownloaded;
-  };
-
-  const sortedClients = [...clients].sort((a, b) => {
-    if (!sortColumn) return 0;
-
-    let comparison = 0;
-    if (sortColumn === 'name') {
-      comparison = a.name.localeCompare(b.name);
-    } else if (sortColumn === 'usage') {
-      comparison = getTotalUsage(a) - getTotalUsage(b);
-    }
-
-    return sortDirection === 'asc' ? comparison : -comparison;
-  });
-
-  const getTotalUsageForAllClients = () => {
-    const totalUploaded = clients.reduce((sum, client) => 
-      sum + (client.usageLast30Days?.bytesUploaded || 0), 0);
-    const totalDownloaded = clients.reduce((sum, client) => 
-      sum + (client.usageLast30Days?.bytesDownloaded || 0), 0);
-    const total = totalUploaded + totalDownloaded;
-    
-    return `↑ ${formatBytes(totalUploaded)}, ↓ ${formatBytes(totalDownloaded)}, (${formatBytes(total)})`;
   };
 
   if (loading) {
     return (
-      <div className="loading-container">
-        <div className="spinner"></div>
-        <p>Loading clients...</p>
+      <div className="state" role="status">
+        <div className="spinner" />
+        <p>Loading clients…</p>
       </div>
     );
   }
 
+  if (!clients) {
+    return (
+      <div className="state">
+        <p className="banner" role="alert">{error}</p>
+        <button type="button" className="btn" onClick={handleRefresh} disabled={refreshing}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  const uploaded = sumUsage(clients, 'bytesUploaded');
+  const downloaded = sumUsage(clients, 'bytesDownloaded');
+  const activeCount = clients.filter((client) => client.isActive).length;
+  const search = query.trim().toLowerCase();
+
+  const visible = clients
+    .map((client) => ({ client, status: getClientStatus(client, loadedAt) }))
+    .filter(({ client, status }) => {
+      if (!client.name.toLowerCase().includes(search)) return false;
+      if (filter === 'active') return client.isActive;
+      if (filter === 'inactive') return !client.isActive;
+      if (filter === 'near') return client.isActive && status.tone === 'warn';
+      return true;
+    })
+    .sort((a, b) => SORTERS[sort](a.client, b.client));
+
   return (
-    <div className="clients-container">
+    <div className="page">
       <div className="clients-header">
         <div>
-          <h1>Clients</h1>
-          {clients.length > 0 && (
-            <p className="total-usage-subheader">
-              Total usage (last 30 days): {getTotalUsageForAllClients()}
-            </p>
-          )}
+          <h1>
+            {activeCount} active {activeCount === 1 ? 'client' : 'clients'} on {hostPrefix}
+          </h1>
+          <p className="muted">
+            {formatBytes(uploaded + downloaded)} used in the last 30 days: {formatBytes(uploaded)} up,{' '}
+            {formatBytes(downloaded)} down
+          </p>
         </div>
-        <div>
-          <button 
-            className="btn-secondary" 
+        <div className="clients-header-actions">
+          <button
+            type="button"
+            className="btn-icon"
             onClick={handleRefresh}
             disabled={refreshing}
-            style={{ marginRight: '0.5rem' }}
+            aria-label="Refresh"
+            title="Refresh"
           >
-            {refreshing ? '↻ Refreshing...' : '↻ Refresh'}
+            <Icon name="refresh" />
           </button>
-          <button className="btn-primary" onClick={handleCreate}>
-            + Add Client
+          <button type="button" className="btn btn-primary" onClick={() => openForm(null)}>
+            <Icon name="plus" />
+            Add client
           </button>
         </div>
       </div>
 
-      {error && <div className="error-banner">{error}</div>}
+      {error && <p className="banner" role="alert">{error}</p>}
 
       {clients.length === 0 ? (
-        <div className="empty-state">
-          <p>No clients yet</p>
-          <button className="btn-secondary" onClick={handleCreate}>
-            Create your first client
-          </button>
+        <div className="panel state">
+          <p>No clients yet. Add one to get a link and QR code to share.</p>
         </div>
       ) : (
-        <div className="clients-table-wrapper">
-          <table className="clients-table">
-            <thead>
-              <tr>
-                <th className="sortable" onClick={() => handleSort('name')}>
-                  Name {sortColumn === 'name' && (sortDirection === 'asc' ? '↑' : '↓')}
-                </th>
-                <th className="status-column">Status</th>
-                <th className="sortable" onClick={() => handleSort('usage')}>
-                  Data Usage {sortColumn === 'usage' && (sortDirection === 'asc' ? '↑' : '↓')}
-                </th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sortedClients.map((client) => (
-                <tr key={client.id}>
-                  <td>
-                    <div>
-                      <span className={client.isActive ? '' : 'client-name-inactive'}>
-                        {client.name}
-                      </span>
-                      {client.isSingleConnection && (
-                        <span className="single-conn-badge" title="Single Connection">🔒</span>
-                      )}
-                    </div>
-                    <div>                      
-                      <span className={`status-badge merged ${client.isActive ? 'active' : 'inactive'}`}>
-                        {client.isActive ? `Active${client.expiresOn ? ` (Until ${client.expiresOn.slice(0, 10)})` : ''}` : 'Inactive'}
-                      </span>
-                    </div>
-                  </td>
-                  <td className="status-column">
-                    <span className={`status-badge ${client.isActive ? 'active' : 'inactive'}`}>
-                      {client.isActive ? `Active${client.expiresOn ? ` (Until ${client.expiresOn.slice(0, 10)})` : ''}` : 'Inactive'}
+        <>
+          <div className="toolbar">
+            <label className="search">
+              <Icon name="search" size={18} />
+              <input
+                type="search"
+                aria-label="Search clients by name"
+                placeholder="Search clients"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+            <select
+              className="select"
+              aria-label="Sort clients"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as Sort)}
+            >
+              <option value="name">Name, A to Z</option>
+              <option value="name-desc">Name, Z to A</option>
+              <option value="usage-desc">Most data used</option>
+              <option value="usage">Least data used</option>
+            </select>
+            <Segmented label="Filter clients" options={FILTERS} value={filter} onChange={setFilter} />
+          </div>
+
+          {visible.length === 0 ? (
+            <div className="state">
+              <p>No clients match.</p>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setQuery('');
+                  setFilter('all');
+                }}
+              >
+                Show all clients
+              </button>
+            </div>
+          ) : (
+            <div className="client-grid">
+              {visible.map(({ client, status }) => (
+                <article key={client.id} className="panel client-card" aria-label={client.name}>
+                  <div className="client-top">
+                    <span className="client-initial" aria-hidden="true">
+                      {[...client.name][0]?.toUpperCase()}
                     </span>
-                  </td>
-                  <td>
-                    {client.usageLast30Days ? (
-                      <>
-                        <div className="usage-stat">
-                          ↑ {formatBytes(client.usageLast30Days.bytesUploaded)}
-                        </div>
-                        <div className="usage-stat">
-                          ↓ {formatBytes(client.usageLast30Days.bytesDownloaded)}
-                        </div>
-                        <div className="usage-stat">
-                          Limit: {client.limit != null ? formatBytes(client.limit) : 'No limit'}
-                        </div>
-                      </>
-                    ) : (
-                      <>
-                        <span className="text-muted">No data</span>
-                        <div className="usage-stat">
-                          Limit: {client.limit != null ? formatBytes(client.limit) : 'No limit'}
-                        </div>
-                      </>
-                    )}
-                  </td>
-                  <td className="actions-cell">
+                    <div>
+                      <h2 className={client.isActive ? '' : 'muted'}>{client.name}</h2>
+                      <span className={`client-status ${status.tone}`}>{status.label}</span>
+                    </div>
+                  </div>
+
+                  <div className="client-usage">
+                    <p>
+                      <strong>{formatBytes(getTotalUsage(client))}</strong>{' '}
+                      <span className="muted">
+                        {client.limit != null ? `of ${formatBytes(client.limit)}` : 'no limit'}
+                      </span>
+                    </p>
+                    <div className={status.percent === null ? 'meter meter-none' : 'meter'} aria-hidden="true">
+                      <div className={status.tone} style={{ width: `${status.percent ?? 0}%` }} />
+                    </div>
+                    <p className="client-meta">
+                      <span>↑ {formatBytes(client.usageLast30Days?.bytesUploaded ?? 0)}</span>
+                      <span>↓ {formatBytes(client.usageLast30Days?.bytesDownloaded ?? 0)}</span>
+                    </p>
+                    <p className="client-meta">
+                      <span>{client.expiresOn ? `Expires ${formatDate(client.expiresOn)}` : 'Never expires'}</span>
+                      {client.isSingleConnection && (
+                        <span className="single-conn-badge" title="Only one device can connect at a time">
+                          <Icon name="device" size={15} />
+                          One device
+                        </span>
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="client-actions">
                     <button
-                      className="btn-action btn-config"
-                      onClick={() => handleShowConfig(client)}
-                      title="View Config"
+                      type="button"
+                      className="btn btn-soft"
+                      onClick={() => setSharedClient(client)}
+                      aria-label={`Share access for ${client.name}`}
                     >
-                      📋
+                      <Icon name="share" size={18} />
+                      Share
                     </button>
                     <button
-                      className="btn-action btn-edit"
-                      onClick={() => handleEdit(client)}
+                      type="button"
+                      className="btn-icon"
+                      onClick={() => openForm(client)}
+                      aria-label={`Edit ${client.name}`}
                       title="Edit"
                     >
-                      ✏️
+                      <Icon name="edit" />
                     </button>
                     <button
-                      className="btn-action btn-delete"
+                      type="button"
+                      className="btn-icon"
                       onClick={() => handleDelete(client)}
+                      aria-label={`Delete ${client.name}`}
                       title="Delete"
                     >
-                      🗑️
+                      <Icon name="trash" />
                     </button>
-                  </td>
-                </tr>
+                  </div>
+                </article>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          )}
+        </>
       )}
 
-      {showModal && (
-        <ClientModal
-          client={editingClient}
-          onClose={handleModalClose}
-        />
-      )}
-
-      {showConfigModal && selectedClient && (
-        <ClientConfigModal
-          client={selectedClient}
-          onClose={() => setShowConfigModal(false)}
-        />
-      )}
-
+      {showModal && <ClientModal client={editingClient} onClose={handleModalClose} />}
+      {sharedClient && <ClientConfigModal client={sharedClient} onClose={() => setSharedClient(null)} />}
     </div>
   );
 };

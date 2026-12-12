@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { api, ApiError } from '../services/api';
+import { hostPrefix } from '../utils/host';
 import './Login.css';
 
 export const Login: React.FC = () => {
@@ -25,7 +26,7 @@ export const Login: React.FC = () => {
       if (err instanceof ApiError) {
         setError(err.status === 401 ? 'Invalid username or password' : err.message);
       } else {
-        setError('An error occurred. Please try again.');
+        setError('Could not reach the server. Check your connection and try again.');
       }
     } finally {
       setLoading(false);
@@ -33,15 +34,17 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="login-container">
-      <div className="login-card">
-        <h1>Outline Manager</h1>
-        <p className="login-subtitle">Sign in to manage your Outline server</p>
-        
-        <form onSubmit={handleSubmit} className="login-form">
-          {error && <div className="error-message">{error}</div>}
-          
-          <div className="form-group">
+    <main className="login">
+      <div className="panel login-card">
+        <div>
+          <h1>Outline Manager</h1>
+          <p className="muted">Sign in to manage clients on {hostPrefix}</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="form">
+          {error && <p className="banner" role="alert">{error}</p>}
+
+          <div className="field">
             <label htmlFor="username">Username</label>
             <input
               type="text"
@@ -50,11 +53,12 @@ export const Login: React.FC = () => {
               onChange={(e) => setUsername(e.target.value)}
               required
               autoComplete="username"
+              autoCapitalize="none"
               disabled={loading}
             />
           </div>
 
-          <div className="form-group">
+          <div className="field">
             <label htmlFor="password">Password</label>
             <input
               type="password"
@@ -67,11 +71,11 @@ export const Login: React.FC = () => {
             />
           </div>
 
-          <button type="submit" className="login-button" disabled={loading}>
-            {loading ? 'Signing in...' : 'Sign in'}
+          <button type="submit" className="btn btn-primary" disabled={loading}>
+            {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
       </div>
-    </div>
+    </main>
   );
 };

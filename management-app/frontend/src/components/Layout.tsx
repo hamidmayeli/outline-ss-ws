@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import React, { useRef } from 'react';
+import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useConfirmDialog } from '../contexts/ConfirmContext';
+import { hostPrefix } from '../utils/host';
 import { ConfirmModal } from './ConfirmModal';
+import { Icon } from './Icon';
 import './Layout.css';
 
 interface LayoutProps {
@@ -15,113 +17,79 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
   const { theme, toggleTheme } = useTheme();
   const { dialog, handleConfirm, handleCancel } = useConfirmDialog();
   const navigate = useNavigate();
-  const location = useLocation();
-  const [showReportsDropdown, setShowReportsDropdown] = useState(false);
-  const [showBurgerMenu, setShowBurgerMenu] = useState(false);
-  const hostPrefix = window.location.host.split('.')[0];
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  if (!isAuthenticated) {
+    return <>{children}</>;
+  }
+
+  const themeLabel = theme === 'light' ? 'Dark mode' : 'Light mode';
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
 
-  if (!isAuthenticated) {
-    return <>{children}</>;
-  }
-
   return (
     <div className="layout">
       <header className="header">
-        <div className="header-content">
-          <div className="header-left">
-            <nav className="nav">
-              <Link 
-                to="/clients" 
-                className={`nav-link ${location.pathname === '/clients' ? 'active' : ''}`}
-              >
-                Clients
-              </Link>
-              <div className="nav-dropdown">
-                <button 
-                  className={`nav-link dropdown-toggle ${location.pathname.startsWith('/reports') ? 'active' : ''}`}
-                  onClick={() => setShowReportsDropdown(!showReportsDropdown)}
-                >
-                  Reports ▾
-                </button>
-                {showReportsDropdown && (
-                  <div className="dropdown-menu">
-                    <Link 
-                      to="/reports/piechart" 
-                      className="dropdown-item"
-                      onClick={() => setShowReportsDropdown(false)}
-                    >
-                      Pie Chart Usage
-                    </Link>
-                    <Link
-                      to="/reports/hourly"
-                      className="dropdown-item"
-                      onClick={() => setShowReportsDropdown(false)}
-                    >
-                      Hourly Usage
-                    </Link>
-                    <Link
-                      to="/reports/weekly"
-                      className="dropdown-item"
-                      onClick={() => setShowReportsDropdown(false)}
-                    >
-                      Weekly Comparison
-                    </Link>
-                  </div>
-                )}
-              </div>
-            </nav>
-          </div>
-          <div className="header-right">
-            <span className="host-prefix">{hostPrefix}</span>
-            <div className="burger-menu-container">
-              <button
-                className="burger-menu-toggle"
-                onClick={() => setShowBurgerMenu(!showBurgerMenu)}
-                aria-label="Open account menu"
-                title="Menu"
-              >
-                ☰
-              </button>
-              {showBurgerMenu && (
-                <div className="burger-menu-dropdown">
-                  <button
-                    className="burger-menu-item"
-                    onClick={() => {
-                      toggleTheme();
-                      setShowBurgerMenu(false);
-                    }}
-                  >
-                    {theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-                  </button>
-                  <button
-                    className="burger-menu-item"
-                    onClick={() => {
-                      setShowBurgerMenu(false);
-                      handleLogout();
-                    }}
-                  >
-                    Logout
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
+        <div className="brand">
+          <strong>Outline Manager</strong>
+          <span className="muted">{hostPrefix}</span>
+        </div>
+
+        {/* In the header on wide screens, a floating pill on phones. */}
+        <nav className="nav" aria-label="Main">
+          <NavLink to="/clients" className="nav-item">
+            <Icon name="clients" size={22} />
+            <span className="nav-label">Clients</span>
+          </NavLink>
+          <NavLink to="/usage" className="nav-item">
+            <Icon name="usage" size={22} />
+            <span className="nav-label">Usage</span>
+          </NavLink>
+          <button type="button" className="nav-item nav-more" popoverTarget="more-menu" aria-label="More">
+            <Icon name="more" size={22} />
+          </button>
+        </nav>
+
+        <div className="header-actions">
+          <button type="button" className="nav-item" onClick={toggleTheme}>
+            <Icon name="theme" />
+            {themeLabel}
+          </button>
+          <button type="button" className="nav-item" onClick={handleLogout}>
+            <Icon name="logout" />
+            Log out
+          </button>
         </div>
       </header>
-      <main className="main-content">
-        {children}
-      </main>
+
+      <div
+        ref={menuRef}
+        id="more-menu"
+        className="more-menu"
+        popover="auto"
+        onClick={() => menuRef.current?.hidePopover()}
+      >
+        <button type="button" onClick={toggleTheme}>
+          <Icon name="theme" />
+          {themeLabel}
+        </button>
+        <button type="button" onClick={handleLogout}>
+          <Icon name="logout" />
+          Log out
+        </button>
+      </div>
+
+      <main className="main-content">{children}</main>
+
       {dialog.isOpen && (
         <ConfirmModal
           title={dialog.options.title ?? 'Confirm'}
           message={dialog.options.message}
-          confirmLabel={dialog.options.confirmLabel ?? 'Confirm'}
-          cancelLabel={dialog.options.cancelLabel ?? 'Cancel'}
+          confirmLabel={dialog.options.confirmLabel}
+          cancelLabel={dialog.options.cancelLabel}
           onConfirm={handleConfirm}
           onCancel={handleCancel}
         />

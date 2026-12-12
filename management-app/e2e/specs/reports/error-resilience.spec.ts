@@ -58,7 +58,7 @@ test.describe('Reports - Error & resilience', () => {
       };
     });
 
-    await page.goto('/reports/hourly');
+    await page.goto('/usage');
 
     await expect(page.getByText('Metrics temporarily unavailable')).toBeVisible();
   });
@@ -86,7 +86,7 @@ test.describe('Reports - Error & resilience', () => {
       };
     });
 
-    await page.goto('/reports/hourly');
+    await page.goto('/usage');
 
     await expect(page.getByText('No usage data available')).toBeVisible();
   });
@@ -100,11 +100,11 @@ test.describe('Reports - Error & resilience', () => {
 
       await page.goto('/clients');
       await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible();
-      await expect(page.locator('tr', { hasText: 'E2E Client Alpha' })).toBeVisible();
+      await expect(page.getByRole('article', { name: 'E2E Client Alpha' })).toBeVisible();
       await expect(page.getByText('↑ 0 B').first()).toBeVisible();
       await expect(page.getByText('↓ 0 B').first()).toBeVisible();
 
-      await page.goto('/reports/hourly');
+      await page.goto('/usage');
       await expect(page.getByText('No usage data available')).toBeVisible();
     } finally {
       await recoverMetricsServer(request);

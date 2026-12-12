@@ -45,7 +45,8 @@ export default defineConfig(({ mode }) => {
         name: 'Outline Manager',
         short_name: 'OL Mngr',
         description: 'To manage Outline servers.',
-        theme_color: '#ffffff',
+        theme_color: '#0f1719',
+        background_color: '#0f1719',
         icons: [
           {
             src: 'logo192.png',

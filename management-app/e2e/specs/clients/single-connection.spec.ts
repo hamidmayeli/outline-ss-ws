@@ -10,12 +10,12 @@ test.describe('Clients - Single Connection', () => {
   test('SCN-CLIENT-003: create client with single connection enabled', async ({ page }) => {
     await login(page);
 
-    await page.getByRole('button', { name: '+ Add Client' }).click();
-    await page.getByLabel('Client Name').fill('Single Conn E2E');
+    await page.getByRole('button', { name: 'Add client' }).click();
+    await page.getByRole('textbox', { name: 'Client name' }).fill('Single Conn E2E');
     await page.getByLabel('Single Connection').check();
     await page.getByRole('button', { name: 'Save' }).click();
 
-    const createdRow = page.locator('tr', { hasText: 'Single Conn E2E' });
+    const createdRow = page.getByRole('article', { name: 'Single Conn E2E' });
     await expect(createdRow).toBeVisible();
     await expect(createdRow.locator('.single-conn-badge')).toBeVisible();
 
@@ -30,16 +30,16 @@ test.describe('Clients - Single Connection', () => {
     await login(page);
 
     // Create a normal client first
-    await page.getByRole('button', { name: '+ Add Client' }).click();
-    await page.getByLabel('Client Name').fill('Toggle SC Client');
+    await page.getByRole('button', { name: 'Add client' }).click();
+    await page.getByRole('textbox', { name: 'Client name' }).fill('Toggle SC Client');
     await page.getByRole('button', { name: 'Save' }).click();
 
-    const createdRow = page.locator('tr', { hasText: 'Toggle SC Client' });
+    const createdRow = page.getByRole('article', { name: 'Toggle SC Client' });
     await expect(createdRow).toBeVisible();
     await expect(createdRow.locator('.single-conn-badge')).not.toBeVisible();
 
     // Edit and enable single connection
-    await createdRow.locator('button[title="Edit"]').click();
+    await createdRow.getByRole('button', { name: 'Edit' }).click();
     await page.getByLabel('Single Connection').check();
     await page.getByRole('button', { name: 'Save' }).click();
 

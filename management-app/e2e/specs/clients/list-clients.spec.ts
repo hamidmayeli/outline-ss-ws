@@ -18,16 +18,16 @@ test.describe('Clients', () => {
     const seededClients = await readSeededClients();
 
     await expect(page.getByRole('heading', { name: 'Clients' })).toBeVisible();
-    await expect(page.getByText('Total usage (last 30 days):')).toBeVisible();
+    await expect(page.getByText('used in the last 30 days')).toBeVisible();
 
     for (const client of seededClients) {
-      await expect(page.locator('tr', { hasText: client.Name })).toBeVisible();
+      await expect(page.getByRole('article', { name: client.Name })).toBeVisible();
     }
 
-    const alphaRow = page.locator('tr', { hasText: 'E2E Client Alpha' });
-    const betaRow = page.locator('tr', { hasText: 'E2E Client Beta' });
+    const alphaRow = page.getByRole('article', { name: 'E2E Client Alpha' });
+    const betaRow = page.getByRole('article', { name: 'E2E Client Beta' });
 
-    await expect(alphaRow.getByText('Active')).toBeVisible();
-    await expect(betaRow.getByText('Inactive')).toBeVisible();
+    await expect(alphaRow.getByText('Active', { exact: true })).toBeVisible();
+    await expect(betaRow.getByText('Inactive', { exact: true })).toBeVisible();
   });
 });

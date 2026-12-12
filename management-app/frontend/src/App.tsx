@@ -8,11 +8,8 @@ import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Login } from './pages/Login';
 import { Clients } from './pages/Clients';
-import { PieChart } from './pages/PieChart';
-import { HourlyLineChart } from './pages/HourlyLineChart';
-import { WeeklyComparisonChart } from './pages/WeeklyComparisonChart';
+import { Usage } from './pages/Usage';
 import UpdateNotification from './components/UpdateNotification';
-import './App.css';
 
 const App: React.FC = () => {
   return (
@@ -33,29 +30,15 @@ const App: React.FC = () => {
                     }
                   />
                   <Route
-                    path="/reports/piechart"
+                    path="/usage"
                     element={
                       <ProtectedRoute>
-                        <PieChart />
+                        <Usage />
                       </ProtectedRoute>
                     }
                   />
-                  <Route
-                    path="/reports/hourly"
-                    element={
-                      <ProtectedRoute>
-                        <HourlyLineChart />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/reports/weekly"
-                    element={
-                      <ProtectedRoute>
-                        <WeeklyComparisonChart />
-                      </ProtectedRoute>
-                    }
-                  />
+                  {/* The three separate reports now live on one page. */}
+                  <Route path="/reports/*" element={<Navigate to="/usage" replace />} />
                   <Route path="/" element={<Navigate to="/clients" replace />} />
                   <Route path="*" element={<Navigate to="/clients" replace />} />
                 </Routes>

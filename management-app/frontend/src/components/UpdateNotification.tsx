@@ -1,7 +1,6 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useRegisterSW } from 'virtual:pwa-register/react';
-import './UpdateNotification.css';
 
 export default function UpdateNotification() {
   const location = useLocation();
@@ -62,33 +61,19 @@ export default function UpdateNotification() {
   if (!needRefresh && !offlineReady) return null;
 
   return (
-    <div className="update-notification">
-      <div className="update-notification-content">
-        {offlineReady && (
-          <p className="update-notification-text">App ready to work offline</p>
-        )}
+    <div className="toast" role="status">
+      <p>
+        {needRefresh ? 'A new version is available. Reload to update.' : 'Ready to work offline.'}
+      </p>
+      <div className="dialog-actions">
+        <button type="button" className="btn" onClick={close}>
+          Close
+        </button>
         {needRefresh && (
-          <>
-            <p className="update-notification-title">New version available!</p>
-            <p className="update-notification-text">Click reload to update to the latest version.</p>
-          </>
-        )}
-        <div className="update-notification-actions">
-          {needRefresh && (
-            <button
-              onClick={handleUpdate}
-              className="update-btn-primary"
-            >
-              Reload
-            </button>
-          )}
-          <button
-            onClick={close}
-            className="update-btn-secondary"
-          >
-            Close
+          <button type="button" className="btn btn-primary" onClick={handleUpdate}>
+            Reload
           </button>
-        </div>
+        )}
       </div>
     </div>
   );

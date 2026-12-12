@@ -81,7 +81,8 @@ const generateHourlyUsage = (days = 30) => {
   const hours = days * 24;
   const now = new Date();
   now.setMinutes(0, 0, 0);
-  const startTime = now.getTime() - hours * MS_PER_HOUR;
+  // Like the real API, the last point is the current hour.
+  const startTime = now.getTime() - (hours - 1) * MS_PER_HOUR;
 
   return clients.map((client, index) => {
     const baseBytes = 65_000_000 + index * 35_000_000;

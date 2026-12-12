@@ -1,0 +1,295 @@
+.usage-header,
+.usage-controls,
+.usage-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.usage-header,
+.usage-panel-header {
+  justify-content: space-between;
+}
+
+.usage-header h1 {
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 2.75rem);
+  letter-spacing: -0.02em;
+}
+
+.usage-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+}
+
+.usage-panel h2 {
+  font-size: 1.25rem;
+}
+
+.usage-total strong {
+  margin-right: 0.25rem;
+  font-family: var(--font-heading);
+  font-size: 2.125rem;
+  line-height: 1.2;
+}
+
+.per-user {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 1.5rem;
+}
+
+.user-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.user-row {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto 3rem;
+  flex: none;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 42px;
+  padding: 0 0.5rem;
+  border-radius: var(--radius);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.user-row:hover {
+  background: var(--soft);
+}
+
+.user-row input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.user-name {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-value {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.125rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.legend span,
+.chart-tooltip span {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend i,
+.chart-tooltip i {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+}
+
+.chart-tooltip {
+  display: flex;
+  flex-direction: column;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 0.875rem;
+  box-shadow: var(--shadow);
+}
+
+.chart-tooltip b {
+  margin-left: auto;
+  padding-left: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.share {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.share-table {
+  max-height: 340px;
+  overflow-y: auto;
+}
+
+.share-table table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.875rem;
+}
+
+.share-table th,
+.share-table td {
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.share-table tr > :first-child {
+  width: 55%;
+  text-align: left;
+}
+
+.share-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.share-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.share-table th > span {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.share-table th > span > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-table i {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+@media (max-width: 960px) {
+  .per-user {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 760px) {
+  /* Room to scroll the last chart clear of the floating bar. */
+  .usage-page {
+    padding-bottom: 64px;
+  }
+
+  /* Sits just above the floating menu, within thumb reach. */
+  .usage-bar,
+  .usage-options:popover-open {
+    position: fixed;
+    right: 0;
+    left: 0;
+    width: min(calc(100% - 2rem), 340px);
+    margin: 0 auto;
+    border: 1px solid var(--line);
+    color: var(--ink);
+    box-shadow: var(--shadow);
+  }
+
+  .usage-bar {
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    z-index: 19;
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+
+  .usage-bar-more {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--soft);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .usage-bar .segmented {
+    flex: 1;
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .usage-bar .segmented button {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0;
+    border-radius: 999px;
+  }
+
+  .usage-options:popover-open {
+    inset: auto 0 calc(148px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    padding: 0.75rem;
+    border-radius: var(--radius-lg);
+    background: var(--panel);
+  }
+
+  .usage-options .segmented button {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  .usage-options > div:last-child {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .usage-options .select {
+    flex: 1;
+  }
+
+  .usage-panel {
+    padding: 1rem;
+  }
+
+  .user-list,
+  .share-table {
+    max-height: none;
+  }
+
+  .user-row {
+    min-height: 44px;
+    padding: 0;
+  }
+}
