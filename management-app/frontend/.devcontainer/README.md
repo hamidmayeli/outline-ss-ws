@@ -4,7 +4,7 @@ This dev container provides a complete Node.js development environment for the O
 
 ## Features
 
-- Node.js 22 with TypeScript (using official Microsoft dev container image)
+- Node.js 26 with TypeScript (using official Microsoft dev container image)
 - npm and yarn pre-installed
 - Essential VS Code extensions for React/TypeScript/Vite development
 - Git and GitHub CLI pre-installed
