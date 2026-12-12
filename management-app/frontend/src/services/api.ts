@@ -167,7 +167,7 @@ async function fetchWithAuth(url: string, options: RequestInit = {}, hasRetried 
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new ApiError(response.status, getErrorMessage(errorText, response.statusText));
+    throw new ApiError(response.status, getErrorMessage(errorText, response.statusText || `The server returned error ${response.status}`));
   }
 
   if (response.status === 204) {
