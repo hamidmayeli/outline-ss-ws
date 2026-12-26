@@ -14,9 +14,9 @@
     "e2e:down": "docker compose -f ./docker/docker-compose.e2e.yaml down -v --remove-orphans"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
-    "@types/node": "^26.6.11",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
     "rest_api_faker": "^0.0.7",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }

@@ -15,8 +15,8 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
     <!-- Only needed until Microsoft.IdentityModel.Tokens stops pulling in 10.0.2 (CVE-2026-128145). -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
-    <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.25.0" />
-    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
+    <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.26.0" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.26.0" />
   </ItemGroup>
   
 </Project>

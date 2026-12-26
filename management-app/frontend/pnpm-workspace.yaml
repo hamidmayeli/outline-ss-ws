@@ -1,2 +1,6 @@
 minimumReleaseAge: 4320 # 3 days in minutes (3 * 24 * 60)
 minimumReleaseAgeExclude: []
+overrides:
+  # workbox-build 7.4.1 pins glob ^11, which is vulnerable (GHSA-3g3m-2fjr-6pw4) and pulls in a
+  # vulnerable minimatch (GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4). Remove once it uses glob >=14.
+  "workbox-build>glob": "^14.0.9"
